@@ -159,7 +159,7 @@ export default function Image() {
             color: "#475569",
           }}
         >
-          github.com/Akshayp2002/scheduler-list-laravel
+          scheduler.devakshay.app
         </div>
       </div>
     ),

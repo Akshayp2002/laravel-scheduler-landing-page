@@ -9,14 +9,15 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE_URL = "https://github.com/Akshayp2002/scheduler-list-laravel";
+const SITE_URL = "https://scheduler.devakshay.app";
+const GITHUB_URL = "https://github.com/Akshayp2002/scheduler-list-laravel";
 const SITE_NAME = "Scheduler";
 const TITLE = "Scheduler — Real-time Laravel Task Monitoring";
 const DESCRIPTION =
   "A real-time dashboard for Laravel's task scheduler. Monitor every Artisan command, shell script, and callback. Trigger tasks on demand and watch echo output stream live in the built-in terminal.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://scheduler-list-laravel.vercel.app"),
+  metadataBase: new URL("https://scheduler.devakshay.app"),
 
   title: {
     default: TITLE,
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
     "Open Source",
   ],
 
-  authors: [{ name: "Akshay P", url: SITE_URL }],
+  authors: [{ name: "Akshay P", url: GITHUB_URL }],
   creator: "Akshay P",
   publisher: "Akshay P",
 

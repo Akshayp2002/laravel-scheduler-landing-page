@@ -199,7 +199,7 @@ export default function Home() {
           --amber: #f59e0b;
         }
 
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
 
         body {
           background: var(--bg);
@@ -207,6 +207,7 @@ export default function Home() {
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
           line-height: 1.6;
           overflow-x: hidden;
+          max-width: 100vw;
         }
 
         ::-webkit-scrollbar { width: 6px; }
@@ -266,23 +267,24 @@ export default function Home() {
         .github-btn {
           display: inline-flex;
           align-items: center;
-          gap: 0.5rem;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.11);
-          color: var(--text);
-          padding: 0.5rem 1.1rem;
-          border-radius: 8px;
-          font-size: 0.875rem;
-          font-weight: 600;
+          justify-content: center;
+          width: 38px;
+          height: 38px;
+          background: transparent;
+          border: 1px solid rgba(255,255,255,0.1);
+          color: #64748b;
+          border-radius: 9px;
           cursor: pointer;
-          transition: background 0.2s, border-color 0.2s, transform 0.15s;
+          transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
           text-decoration: none;
+          flex-shrink: 0;
         }
 
         .github-btn:hover {
-          background: rgba(255,255,255,0.09);
+          background: rgba(255,255,255,0.08);
           border-color: rgba(255,255,255,0.2);
-          transform: translateY(-1px);
+          color: #f1f5f9;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
         }
 
         /* ===== HERO — Pulse split layout ===== */
@@ -323,7 +325,7 @@ export default function Home() {
 
         /* single large soft orb top-center — like Pulse */
         .orb-1 {
-          width: 800px; height: 600px;
+          width: min(800px, 120vw); height: min(600px, 90vw);
           top: -8%;
           left: 50%;
           transform: translateX(-50%);
@@ -333,7 +335,7 @@ export default function Home() {
 
         /* subtle right mid */
         .orb-2 {
-          width: 500px; height: 500px;
+          width: min(500px, 80vw); height: min(500px, 80vw);
           top: 40%;
           right: -5%;
           background: radial-gradient(ellipse, rgba(139,92,246,0.05) 0%, transparent 65%);
@@ -342,7 +344,7 @@ export default function Home() {
 
         /* subtle left lower */
         .orb-3 {
-          width: 600px; height: 500px;
+          width: min(600px, 90vw); height: min(500px, 80vw);
           top: 65%;
           left: -5%;
           background: radial-gradient(ellipse, rgba(99,102,241,0.05) 0%, transparent 65%);
@@ -371,10 +373,11 @@ export default function Home() {
           max-width: 1200px;
           margin: 0 auto;
           width: 100%;
+          overflow: hidden;
         }
 
         /* LEFT — giant heading */
-        .hero-left {}
+        .hero-left { min-width: 0; }
 
         .hero-title {
           font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
@@ -474,6 +477,7 @@ export default function Home() {
           padding: 6rem 3rem;
           max-width: 1200px;
           margin: 0 auto;
+          overflow: hidden;
         }
 
         .section-label {
@@ -598,7 +602,7 @@ export default function Home() {
           flex-shrink: 0;
         }
 
-        .task-row-content { flex: 1; min-width: 0; }
+        .task-row-content { flex: 1; min-width: 0; overflow: hidden; }
 
         .task-row-command {
           display: flex;
@@ -1090,9 +1094,8 @@ export default function Home() {
           <span className="beta-badge">Beta</span>
         </div>
 
-        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="github-btn">
-          <GitHubIcon size={16} />
-          View on GitHub
+        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="github-btn" aria-label="View on GitHub">
+          <GitHubIcon size={18} />
         </a>
       </nav>
 
