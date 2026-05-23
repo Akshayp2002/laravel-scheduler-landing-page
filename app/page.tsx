@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 // --- GitHub Icon ---
 function GitHubIcon({ size = 18 }: { size?: number }) {
@@ -154,6 +155,41 @@ function FeatureCard({
   );
 }
 
+// --- Composer Block ---
+function ComposerBlock() {
+  const cmd = "composer require devakshay/scheduler-list-laravel";
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(cmd).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
+    <div className="composer-block">
+      <div className="composer-block-header">
+        <div className="composer-block-dots">
+          <div className="composer-block-dot" style={{ background: "#ef4444" }} />
+          <div className="composer-block-dot" style={{ background: "#f59e0b" }} />
+          <div className="composer-block-dot" style={{ background: "#22c55e" }} />
+        </div>
+        <span className="composer-block-label">terminal</span>
+      </div>
+      <div className="composer-block-body">
+        <div className="composer-cmd">
+          <span className="composer-cmd-prefix">$</span>
+          <span className="composer-cmd-text">{cmd}</span>
+        </div>
+        <button className="composer-copy-btn" onClick={handleCopy} title="Copy to clipboard">
+          {copied ? "✔ Copied!" : "Copy"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // --- Main ---
 export default function Home() {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -180,6 +216,8 @@ export default function Home() {
   return (
     <>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
@@ -202,7 +240,12 @@ export default function Home() {
         html { scroll-behavior: smooth; overflow-x: hidden; }
 
         body {
-          background: var(--bg);
+          background-color: #030408;
+          background-image: 
+            radial-gradient(circle at 50% 0px, rgba(168, 85, 247, 0.12) 0%, transparent 50%),
+            linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+          background-size: 100% 100%, 56px 56px, 56px 56px;
           color: var(--text);
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
           line-height: 1.6;
@@ -218,12 +261,12 @@ export default function Home() {
         .nav {
           position: relative;
           z-index: 10;
-          padding: 0 3rem;
+          padding: 0 4rem;
           height: 72px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          border-bottom: 1px solid rgba(255,255,255,0.06);
+          border-bottom: 1px solid rgba(255,255,255,0.05);
         }
 
         .nav-left {
@@ -379,27 +422,40 @@ export default function Home() {
         /* LEFT — giant heading */
         .hero-left { min-width: 0; }
 
+        @keyframes textGradientMove {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+
         .hero-title {
-          font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
-          font-size: clamp(3.8rem, 7.5vw, 6.5rem);
-          font-weight: 900;
-          line-height: 0.95;
-          letter-spacing: -0.04em;
+          font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-size: clamp(3.5rem, 7vw, 5.8rem);
+          font-weight: 700;
+          line-height: 1.05;
+          letter-spacing: -0.02em;
         }
 
         /* gradient white — top: pure white, bottom: cool off-white, Pulse style */
         .hero-title-white {
           display: block;
-          background: linear-gradient(180deg, #ffffff 0%, #c8cfe0 100%);
+          background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 25%, #a855f7 50%, #c084fc 75%, #ffffff 100%);
+          background-size: 200% auto;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+          animation: textGradientMove 6s linear infinite;
         }
 
         /* dark muted — almost invisible like Pulse's "real-time" */
         .hero-title-muted {
           display: block;
-          color: #272d40;
+          background: linear-gradient(135deg, #475569 0%, #64748b 25%, #1e293b 75%, #475569 100%);
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          animation: textGradientMove 8s linear infinite;
         }
 
         /* RIGHT — badge + description + buttons */
@@ -431,6 +487,28 @@ export default function Home() {
           background: rgba(34,197,94,0.18);
         }
 
+        .hero-docs-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background: rgba(168,85,247,0.12);
+          border: 1px solid rgba(168,85,247,0.35);
+          color: #c084fc;
+          padding: 0.3rem 0.85rem;
+          border-radius: 6px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          width: fit-content;
+          text-decoration: none;
+          transition: background 0.2s;
+        }
+
+        .hero-docs-badge:hover {
+          background: rgba(168,85,247,0.18);
+        }
+
         .hero-desc {
           color: #94a3b8;
           font-size: 1rem;
@@ -454,22 +532,50 @@ export default function Home() {
           display: inline-flex;
           align-items: center;
           gap: 0.5rem;
-          background: #1e1e2e;
-          border: 1px solid rgba(255,255,255,0.1);
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
           color: #cbd5e1;
-          padding: 0.65rem 1.4rem;
-          border-radius: 8px;
+          padding: 0.75rem 1.6rem;
+          border-radius: 9px;
           font-size: 0.9rem;
           font-weight: 600;
           cursor: pointer;
-          transition: background 0.2s, border-color 0.2s, transform 0.15s;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
           text-decoration: none;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.05);
         }
 
         .hero-btn-dark:hover {
-          background: #252535;
-          border-color: rgba(255,255,255,0.18);
-          transform: translateY(-1px);
+          background: rgba(255, 255, 255, 0.07);
+          border-color: rgba(168, 85, 247, 0.4);
+          color: #ffffff;
+          transform: translateY(-2px);
+          box-shadow: 0 12px 24px -10px rgba(168, 85, 247, 0.25), inset 0 1px 1px rgba(255,255,255,0.05);
+        }
+
+        .hero-btn-primary {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: linear-gradient(135deg, var(--purple-dim), var(--purple));
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          padding: 0.75rem 1.6rem;
+          border-radius: 9px;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          text-decoration: none;
+          box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3), inset 0 1px 1px rgba(255,255,255,0.2);
+        }
+
+        .hero-btn-primary:hover {
+          background: linear-gradient(135deg, #8b5cf6, #c084fc);
+          transform: translateY(-2px);
+          box-shadow: 0 8px 24px rgba(168, 85, 247, 0.55), inset 0 1px 1px rgba(255,255,255,0.3);
         }
 
         /* ===== SECTION ===== */
@@ -525,11 +631,13 @@ export default function Home() {
         }
 
         .feature-card {
-          background: var(--bg2);
-          border: 1px solid var(--border);
+          background: rgba(15, 17, 32, 0.45);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          border: 1px solid rgba(255, 255, 255, 0.04);
           border-radius: 16px;
           padding: 2rem;
-          transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           position: relative;
           overflow: hidden;
         }
@@ -546,9 +654,9 @@ export default function Home() {
         .feature-card:hover::before { opacity: 0.06; }
 
         .feature-card:hover {
-          border-color: var(--border-bright);
+          border-color: rgba(168, 85, 247, 0.3);
           transform: translateY(-4px);
-          box-shadow: 0 16px 48px rgba(0,0,0,0.3);
+          box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7), 0 0 20px rgba(168, 85, 247, 0.1);
         }
 
         .feature-icon {
@@ -573,21 +681,27 @@ export default function Home() {
           line-height: 1.65;
         }
 
-        /* ===== TASK ROWS ===== */
+        @keyframes rowFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+
         .task-row {
           display: flex;
           align-items: center;
           gap: 1rem;
-          padding: 0.875rem 1rem;
-          border-radius: 10px;
+          padding: 0.9rem 1.25rem;
+          border-radius: 12px;
           border: 1px solid transparent;
-          transition: background 0.2s, border-color 0.2s;
-          margin-bottom: 0.5rem;
+          background: rgba(255, 255, 255, 0.01);
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          margin-bottom: 0.6rem;
+          animation: rowFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         .task-row:hover {
-          background: rgba(255,255,255,0.03);
-          border-color: var(--border);
+          background: rgba(255, 255, 255, 0.035);
+          border-color: rgba(168, 85, 247, 0.2);
         }
 
         .task-row-icon {
@@ -672,38 +786,49 @@ export default function Home() {
         /* ===== FILTER TABS ===== */
         .filter-tabs {
           display: flex;
-          gap: 0.5rem;
-          background: rgba(255,255,255,0.04);
-          border: 1px solid var(--border);
+          gap: 0.25rem;
+          background: rgba(255, 255, 255, 0.02);
+          border: 1px solid rgba(255, 255, 255, 0.05);
           border-radius: 10px;
-          padding: 0.3rem;
+          padding: 0.25rem;
           width: fit-content;
+          backdrop-filter: blur(8px);
         }
 
         .filter-tab {
-          padding: 0.45rem 1.1rem;
+          padding: 0.45rem 1.25rem;
           border-radius: 7px;
           font-size: 0.85rem;
-          font-weight: 500;
+          font-weight: 600;
           border: none;
           cursor: pointer;
-          transition: background 0.2s, color 0.2s;
-          color: var(--text-muted);
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          color: var(--text-dim);
           background: transparent;
         }
 
+        .filter-tab:hover {
+          color: var(--text);
+        }
+
         .filter-tab.active {
-          background: linear-gradient(135deg, var(--purple-dim), var(--purple));
-          color: white;
+          background: rgba(168, 85, 247, 0.15);
+          border: 1px solid rgba(168, 85, 247, 0.3);
+          color: #c084fc;
         }
 
         /* ===== TERMINAL ===== */
         .terminal-box {
-          background: #0d0d16;
-          border: 1px solid rgba(255,255,255,0.08);
+          background: rgba(13, 13, 22, 0.75);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(168, 85, 247, 0.2);
           border-radius: 14px;
           overflow: hidden;
-          box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(168,85,247,0.08);
+          box-shadow: 
+            0 24px 64px rgba(0, 0, 0, 0.65), 
+            0 0 40px -10px rgba(168, 85, 247, 0.15),
+            inset 0 1px 1px rgba(255, 255, 255, 0.05);
         }
 
         .terminal-header {
@@ -773,16 +898,19 @@ export default function Home() {
         }
 
         .testimonial-card {
-          background: var(--bg2);
-          border: 1px solid var(--border);
+          background: rgba(15, 17, 32, 0.45);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          border: 1px solid rgba(255, 255, 255, 0.04);
           border-radius: 16px;
           padding: 1.75rem;
-          transition: border-color 0.3s, transform 0.3s;
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .testimonial-card:hover {
-          border-color: var(--border-bright);
+          border-color: rgba(168, 85, 247, 0.25);
           transform: translateY(-3px);
+          box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.6);
         }
 
         .testimonial-text {
@@ -810,6 +938,147 @@ export default function Home() {
 
         .author-name { font-size: 0.9rem; font-weight: 600; color: var(--text); }
         .author-role { font-size: 0.78rem; color: var(--text-muted); }
+
+        /* ===== COMPOSER BLOCK ===== */
+        .composer-block {
+          background: rgba(13, 15, 28, 0.75);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(168, 85, 247, 0.25);
+          border-radius: 12px;
+          overflow: hidden;
+          text-align: left;
+          box-shadow: 
+            0 12px 40px rgba(0, 0, 0, 0.5), 
+            0 0 30px -10px rgba(168, 85, 247, 0.15),
+            inset 0 1px 1px rgba(255, 255, 255, 0.05);
+          width: 100%;
+          max-width: 480px;
+          margin: 0 auto 2.5rem;
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .composer-block:hover {
+          border-color: rgba(168, 85, 247, 0.45);
+          box-shadow: 
+            0 16px 48px rgba(0, 0, 0, 0.6), 
+            0 0 40px -5px rgba(168, 85, 247, 0.25),
+            inset 0 1px 1px rgba(255, 255, 255, 0.08);
+          transform: translateY(-2px);
+        }
+
+        .task-explorer-container {
+          background: rgba(15, 17, 32, 0.4);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.04);
+          border-radius: 18px;
+          padding: 1.5rem;
+          box-shadow: 
+            0 32px 80px -20px rgba(0, 0, 0, 0.75),
+            inset 0 1px 1px rgba(255, 255, 255, 0.02);
+        }
+
+        .task-search-bar {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.8rem 1.25rem;
+          background: rgba(255, 255, 255, 0.015);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+          border-radius: 10px;
+          margin-bottom: 1.5rem;
+          transition: all 0.2s ease;
+        }
+
+        .task-search-bar:focus-within {
+          border-color: rgba(168, 85, 247, 0.4);
+          background: rgba(255, 255, 255, 0.025);
+          box-shadow: 0 0 15px rgba(168, 85, 247, 0.1);
+        }
+
+        .composer-block-header {
+          background: #13131f;
+          border-bottom: 1px solid rgba(255,255,255,0.05);
+          padding: 0.5rem 1rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5rem;
+        }
+
+        .composer-block-label {
+          font-size: 0.68rem;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: #4b5563;
+          font-family: ui-monospace, monospace;
+        }
+
+        .composer-block-dots {
+          display: flex;
+          gap: 5px;
+        }
+
+        .composer-block-dot {
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+        }
+
+        .composer-block-body {
+          padding: 1rem 1.25rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+        }
+
+        .composer-cmd {
+          font-family: ui-monospace, monospace;
+          font-size: 0.88rem;
+          color: #e2e8f0;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          flex: 1;
+          min-width: 0;
+        }
+
+        .composer-cmd-prefix {
+          color: #a855f7;
+          font-weight: 700;
+          flex-shrink: 0;
+        }
+
+        .composer-cmd-text {
+          color: #cbd5e1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .composer-copy-btn {
+          background: rgba(168,85,247,0.1);
+          border: 1px solid rgba(168,85,247,0.3);
+          border-radius: 7px;
+          padding: 0.35rem 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 600;
+          color: #c084fc;
+          cursor: pointer;
+          transition: background 0.2s, border-color 0.2s, color 0.2s;
+          flex-shrink: 0;
+          letter-spacing: 0.02em;
+          white-space: nowrap;
+        }
+
+        .composer-copy-btn:hover {
+          background: rgba(168,85,247,0.2);
+          border-color: rgba(168,85,247,0.55);
+          color: #e9d5ff;
+        }
 
         /* ===== CTA ===== */
         .cta-section {
@@ -984,7 +1253,27 @@ export default function Home() {
           .modal-cmd { font-size: 0.72rem; }
         }
 
-        /* ===== TERMINAL MODAL ===== */
+        .nav-docs-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          color: var(--text-muted);
+          text-decoration: none;
+          font-size: 0.85rem;
+          font-weight: 500;
+          padding: 0.4rem 0.9rem;
+          border-radius: 7px;
+          border: 1px solid transparent;
+          transition: color 0.2s, border-color 0.2s, background 0.2s;
+        }
+
+        .nav-docs-link:hover {
+          color: var(--text);
+          border-color: var(--border);
+          background: rgba(255,255,255,0.04);
+        }
+
+        /* ===== MODAL OVERLAY ===== */
         .modal-overlay {
           position: fixed;
           inset: 0;
@@ -1094,6 +1383,7 @@ export default function Home() {
           <span className="beta-badge">Beta</span>
         </div>
 
+
         <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="github-btn" aria-label="View on GitHub">
           <GitHubIcon size={18} />
         </a>
@@ -1115,15 +1405,16 @@ export default function Home() {
 
           {/* RIGHT: badge + description + buttons */}
           <div className="hero-right">
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hero-github-badge"
+            <Link
+              href="/docs"
+              className="hero-docs-badge"
             >
-              <GitHubIcon size={13} />
-              Available now on GitHub
-            </a>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: "0.2rem" }}>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              View the documentation
+            </Link>
 
             <p className="hero-desc">
               A real-time dashboard for Laravel&apos;s task scheduler.
@@ -1136,15 +1427,18 @@ export default function Home() {
               <a href="#features" className="hero-btn-dark">
                 See The Features
               </a>
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-btn-dark"
+              <Link
+                href="/docs"
+                className="hero-btn-primary"
               >
-                <GitHubIcon size={15} />
-                View on GitHub
-              </a>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: "0.2rem" }}>
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                Read the Docs
+              </Link>
             </div>
           </div>
         </div>
@@ -1252,8 +1546,8 @@ export default function Home() {
           </div>
         </div>
 
-        <div style={{ background: "var(--bg2)", border: "1px solid var(--border)", borderRadius: "16px", padding: "1.25rem", boxShadow: "0 24px 64px rgba(0,0,0,0.4)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.75rem 1rem", background: "var(--bg3)", borderRadius: "10px", marginBottom: "1.25rem", border: "1px solid var(--border)" }}>
+        <div className="task-explorer-container">
+          <div className="task-search-bar">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
               <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
             </svg>
@@ -1342,9 +1636,13 @@ export default function Home() {
               and ready to deploy.
             </span>
           </h2>
-          <p className="cta-subtitle">
-            Star the repo, clone it, and get real-time visibility into every scheduled task in your Laravel app.
+          <p className="cta-subtitle" style={{ marginBottom: "1.75rem" }}>
+            Get real-time visibility into every scheduled task in your Laravel app — install via Composer in seconds.
           </p>
+
+          {/* ===== COMPOSER INSTALL BLOCK ===== */}
+          <ComposerBlock />
+
           <div className="cta-actions">
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hero-btn-dark" style={{ padding: "0.9rem 2rem", fontSize: "0.95rem", gap: "0.6rem" }}>
               <GitHubIcon size={18} />
