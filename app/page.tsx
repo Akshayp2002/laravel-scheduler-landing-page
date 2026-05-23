@@ -1175,10 +1175,68 @@ export default function Home() {
           .features-grid { grid-template-columns: 1fr; gap: 1rem; }
           .feature-card { padding: 1.5rem; }
 
-          /* Tasks */
-          .task-row { flex-wrap: wrap; gap: 0.75rem; }
-          .task-row-content { width: calc(100% - 44px); }
-          .task-next-run { display: none; }
+          /* Tasks Card Layout for Mobile/Tablet */
+          .task-row {
+            display: grid !important;
+            grid-template-columns: 32px 1fr !important;
+            gap: 0.75rem 0.85rem !important;
+            padding: 1.25rem !important;
+            background: rgba(15, 17, 32, 0.45) !important;
+            border: 1px solid rgba(255, 255, 255, 0.04) !important;
+            border-radius: 14px !important;
+            margin-bottom: 0.8rem !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+          }
+          .task-row-icon {
+            grid-column: 1 !important;
+            grid-row: 1 !important;
+            align-self: start !important;
+            margin-top: 2px !important;
+          }
+          .task-row-content {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+            width: 100% !important;
+          }
+          .task-command-text {
+            white-space: normal !important;
+            word-break: break-all !important;
+            font-size: 0.85rem !important;
+            line-height: 1.4 !important;
+          }
+          .task-description {
+            white-space: normal !important;
+            font-size: 0.78rem !important;
+            color: var(--text-dim) !important;
+            margin-top: 0.35rem !important;
+            line-height: 1.4 !important;
+          }
+          .task-next-run {
+            grid-column: 1 / 3 !important;
+            grid-row: 2 !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.4rem !important;
+            font-size: 0.78rem !important;
+            color: var(--text-muted) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+            padding-top: 0.65rem !important;
+            margin-top: 0.25rem !important;
+          }
+          .task-run-btn {
+            grid-column: 1 / 3 !important;
+            grid-row: 3 !important;
+            width: 100% !important;
+            justify-content: center !important;
+            text-align: center !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+            padding: 0.6rem 1rem !important;
+            font-size: 0.8rem !important;
+            font-weight: 600 !important;
+          }
 
           /* Split section */
           .split-section { grid-template-columns: 1fr; gap: 2.5rem; }
@@ -1208,10 +1266,22 @@ export default function Home() {
           /* Hero */
           .hero { padding: 2rem 1rem 3.5rem; }
           .hero-title { font-size: clamp(2.4rem, 11vw, 3.2rem); line-height: 0.97; }
-          .hero-github-badge { font-size: 0.68rem; }
+          .hero-github-badge {
+            font-size: 0.68rem;
+            width: 100%;
+            justify-content: center;
+            display: inline-flex !important;
+          }
+          .hero-docs-badge {
+            font-size: 0.68rem;
+            width: 100%;
+            justify-content: center;
+            display: inline-flex !important;
+          }
           .hero-desc { font-size: 0.92rem; }
-          .hero-btns { flex-direction: column; width: 100%; }
+          .hero-btns { flex-direction: column; width: 100%; gap: 0.75rem; }
           .hero-btn-dark { width: 100%; justify-content: center; text-align: center; }
+          .hero-btn-primary { width: 100%; justify-content: center; text-align: center; }
 
           /* Sections */
           .section { padding: 3.5rem 1rem; }
@@ -1227,11 +1297,39 @@ export default function Home() {
           .feature-desc { font-size: 0.85rem; }
 
           /* Task explorer */
-          .filter-tabs { flex-wrap: wrap; gap: 0.35rem; }
-          .filter-tab { padding: 0.4rem 0.8rem; font-size: 0.78rem; }
-          .task-command-text { font-size: 0.75rem; }
-          .task-run-btn { padding: 0.35rem 0.75rem; font-size: 0.75rem; }
-          .task-badge { display: none; }
+          .task-explorer-container {
+            padding: 1rem !important;
+          }
+          .filter-tabs {
+            width: 100% !important;
+            display: flex !important;
+            overflow-x: auto !important;
+            white-space: nowrap !important;
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+            gap: 0.35rem !important;
+          }
+          .filter-tabs::-webkit-scrollbar {
+            display: none !important;
+          }
+          .filter-tab {
+            flex: 1 0 auto !important;
+            text-align: center !important;
+            padding: 0.4rem 0.9rem !important;
+            font-size: 0.78rem !important;
+          }
+          .task-command-text {
+            font-size: 0.8rem !important;
+          }
+          .task-run-btn {
+            padding: 0.55rem 1rem !important;
+            font-size: 0.78rem !important;
+          }
+          .task-badge {
+            display: inline-block !important; /* Force keep visible */
+            font-size: 0.62rem !important;
+            padding: 0.1rem 0.4rem !important;
+          }
 
           /* Terminal */
           .terminal-body { padding: 1rem; font-size: 0.75rem; min-height: 180px; }
@@ -1405,16 +1503,15 @@ export default function Home() {
 
           {/* RIGHT: badge + description + buttons */}
           <div className="hero-right">
-            <Link
-              href="/docs"
-              className="hero-docs-badge"
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-github-badge"
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: "0.2rem" }}>
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
-              View the documentation
-            </Link>
+              <GitHubIcon size={13} />
+              View on GitHub
+            </a>
 
             <p className="hero-desc">
               A real-time dashboard for Laravel&apos;s task scheduler.
