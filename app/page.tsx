@@ -15,9 +15,9 @@ function GitHubIcon({ size = 18 }: { size?: number }) {
 // --- Terminal Preview ---
 function TerminalPreview() {
   const lines = [
-    { delay: 0,    color: "#64748b", text: "$ php artisan app:daily-sales-report" },
-    { delay: 300,  color: "#a855f7", text: "  Running scheduled command..." },
-    { delay: 700,  color: "#22c55e", text: "  ✔ Fetching orders from SP API..." },
+    { delay: 0, color: "#64748b", text: "$ php artisan app:daily-sales-report" },
+    { delay: 300, color: "#a855f7", text: "  Running scheduled command..." },
+    { delay: 700, color: "#22c55e", text: "  ✔ Fetching orders from SP API..." },
     { delay: 1100, color: "#22c55e", text: "  ✔ Processing 1,482 records" },
     { delay: 1500, color: "#3b82f6", text: "  → Saving to database..." },
     { delay: 1900, color: "#22c55e", text: "  ✔ Done! 1,482 rows inserted." },
@@ -81,28 +81,49 @@ function TaskRow({
   command,
   type,
   description,
+  expression,
+  timezone,
   nextRun,
+  nextRunDate,
   onRun,
 }: {
   command: string;
   type: string;
   description: string;
+  expression: string;
+  timezone: string;
   nextRun: string;
+  nextRunDate: string;
   onRun: () => void;
 }) {
   const typeColors: Record<string, string> = {
     ARTISAN: "#a855f7",
     SHELL: "#3b82f6",
-    CALLBACK: "#f59e0b",
+    CALLBACK: "#ef4444",
   };
 
   return (
     <div className="task-row">
-      <div className="task-row-icon">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polyline points="4 17 10 11 4 5" />
-          <line x1="12" y1="19" x2="20" y2="19" />
-        </svg>
+      <div className="task-row-decor">
+        <div
+          className="task-row-icon"
+          style={{
+            backgroundColor: typeColors[type] + "12",
+            borderColor: typeColors[type] + "25",
+            color: typeColors[type] === "#a855f7" ? "var(--purple-bright)" : typeColors[type],
+          }}
+        >
+          {type === "CALLBACK" ? (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 4H8a2 2 0 0 0-2 2v3a4 4 0 0 1-4 4 4 4 0 0 1 4 4v3a2 2 0 0 0 2 2h4M12 4h4a2 2 0 0 1 2 2v3a4 4 0 0 0 4 4 4 4 0 0 0-4 4v3a2 2 0 0 1-2 2h-4" />
+            </svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+          )}
+        </div>
       </div>
       <div className="task-row-content">
         <div className="task-row-command">
@@ -120,17 +141,25 @@ function TaskRow({
         </div>
         <div className="task-description">{description}</div>
       </div>
+      <div className="task-row-schedule">
+        <span className="task-schedule-expression">{expression}</span>
+        <span className="task-schedule-tz">{timezone}</span>
+      </div>
       <div className="task-next-run">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
-        </svg>
-        {nextRun}
+        <span className="task-timer-next">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.2rem' }}>
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          {nextRun}
+        </span>
+        <span className="task-timer-date">{nextRunDate}</span>
       </div>
       <button className="task-run-btn" onClick={onRun}>&#x25B6; Run</button>
     </div>
   );
 }
+
 
 // --- Feature Card ---
 function FeatureCard({
@@ -190,6 +219,238 @@ function ComposerBlock() {
   );
 }
 
+// --- Scheduler Pulse Widget ---
+function SchedulerPulseWidget() {
+  const previewTasks = [
+    { command: "php artisan app:hourly-product-sales-report", id: 0 },
+    { command: "php artisan app:hourly-product-sales-report-save", id: 1 },
+    { command: "php artisan app:daily-sales-report", id: 2 },
+  ];
+
+  const [consoleVisible, setConsoleVisible] = useState(true);
+  const [activeCommand, setActiveCommand] = useState(previewTasks[0].command);
+  const [eventId, setEventId] = useState(0);
+  const [userInteracted, setUserInteracted] = useState(false);
+
+  useEffect(() => {
+    if (userInteracted) return;
+
+    let index = 0;
+    const interval = setInterval(() => {
+      index = (index + 1) % previewTasks.length;
+      setActiveCommand(previewTasks[index].command);
+      setEventId(previewTasks[index].id);
+      setConsoleVisible(true);
+
+      const closeTimer = setTimeout(() => {
+        setConsoleVisible(false);
+      }, 3500);
+
+      return () => clearTimeout(closeTimer);
+    }, 8000);
+
+    const initialCloseTimer = setTimeout(() => {
+      setConsoleVisible(false);
+    }, 3500);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(initialCloseTimer);
+    };
+  }, [userInteracted]);
+
+  const handleRunTask = (command: string, id: number) => {
+    setUserInteracted(true);
+    setActiveCommand(command);
+    setEventId(id);
+    setConsoleVisible(true);
+  };
+
+  return (
+    <div className="scheduler-preview-container">
+      {/* Dashboard Screen */}
+      <div className="scheduler-preview-screen">
+        {/* Screen Header */}
+        <div className="preview-screen-header">
+          <div className="preview-logo-area">
+            <div className="preview-logo-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+            </div>
+            <span className="preview-logo-text">Scheduler</span>
+          </div>
+
+          <div className="preview-header-meta">
+            <span className="preview-meta-pill tz-pill">
+              <span className="preview-meta-dot" />
+              System Timezone: Asia/Kolkata (7:40:24 PM)
+            </span>
+            <span className="preview-meta-pill tasks-pill">
+              Total Tasks: 118
+            </span>
+          </div>
+        </div>
+
+        {/* Screen Sub-bar */}
+        <div className="preview-screen-subbar">
+          <div className="preview-search-mock">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" style={{ marginRight: '0.4rem' }}>
+              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+            </svg>
+            Search tasks by command, expression...
+          </div>
+          <div className="preview-filters-mock">
+            <span className="preview-filter-tab active">All</span>
+            <span className="preview-filter-tab">Artisan</span>
+            <span className="preview-filter-tab">Callbacks</span>
+            <span className="preview-filter-tab">Shell</span>
+          </div>
+        </div>
+
+        {/* Task Rows List */}
+        <div className="preview-tasks-list">
+          {/* Row 1 */}
+          <div className={`preview-task-row ${activeCommand === 'php artisan app:hourly-product-sales-report' ? 'active-task' : ''}`}>
+            <div className="preview-row-left-decor">
+              <div className="preview-decor-icon">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="preview-task-info-main">
+              <div className="preview-task-cmd-line">
+                <span className="preview-cmd-name">php artisan app:hourly-product-sales-report</span>
+                <span className="preview-cmd-badge">ARTISAN</span>
+              </div>
+              <span className="preview-cmd-desc">SP: Request Hourly Order Sales Report (GET_FLAT_FILE_ALL_ORDERS)</span>
+            </div>
+
+            <div className="preview-task-timer">
+              <span className="preview-timer-next">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.2rem' }}>
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+                51m from now
+              </span>
+              <span className="preview-timer-date">2026-06-15 20:32:00</span>
+            </div>
+
+            <button className="preview-run-btn" onClick={() => handleRunTask("php artisan app:hourly-product-sales-report", 0)}>
+              ▶ Run
+            </button>
+          </div>
+
+          {/* Row 2 */}
+          <div className={`preview-task-row ${activeCommand === 'php artisan app:hourly-product-sales-report-save' ? 'active-task' : ''}`}>
+            <div className="preview-row-left-decor">
+              <div className="preview-decor-icon">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="preview-task-info-main">
+              <div className="preview-task-cmd-line">
+                <span className="preview-cmd-name">php artisan app:hourly-product-sales-report-save</span>
+                <span className="preview-cmd-badge">ARTISAN</span>
+              </div>
+              <span className="preview-cmd-desc">SP: Save Hourly Order Sales Data to Database</span>
+            </div>
+
+            <div className="preview-task-timer">
+              <span className="preview-timer-next">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.2rem' }}>
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+                56m from now
+              </span>
+              <span className="preview-timer-date">2026-06-15 20:37:00</span>
+            </div>
+
+            <button className="preview-run-btn" onClick={() => handleRunTask("php artisan app:hourly-product-sales-report-save", 1)}>
+              ▶ Run
+            </button>
+          </div>
+
+          {/* Row 3 */}
+          <div className={`preview-task-row ${activeCommand === 'php artisan app:daily-sales-report' ? 'active-task' : ''}`}>
+            <div className="preview-row-left-decor">
+              <div className="preview-decor-icon">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="preview-task-info-main">
+              <div className="preview-task-cmd-line">
+                <span className="preview-cmd-name">php artisan app:daily-sales-report</span>
+                <span className="preview-cmd-badge">ARTISAN</span>
+              </div>
+              <span className="preview-cmd-desc">SP: Request Daily Order Sales Report (All Marketplaces)</span>
+            </div>
+
+            <div className="preview-task-timer">
+              <span className="preview-timer-next">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.2rem' }}>
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+                17h from now
+              </span>
+              <span className="preview-timer-date">2026-06-16 13:35:00</span>
+            </div>
+
+            <button className="preview-run-btn" onClick={() => handleRunTask("php artisan app:daily-sales-report", 2)}>
+              ▶ Run
+            </button>
+          </div>
+        </div>
+
+        {/* Live Terminal Console Overlay */}
+        {consoleVisible && (
+          <>
+            <div className="console-modal-glow" />
+            <div className="scheduler-console-modal">
+              <div className="console-modal-header">
+                <div className="console-modal-dots">
+                  <div className="console-dot-btn red" />
+                  <div className="console-dot-btn yellow" />
+                  <div className="console-dot-btn green" />
+                </div>
+                <span className="console-modal-title">run:php@laravel-scheduler:~</span>
+                <button className="console-modal-close-x" onClick={() => { setUserInteracted(true); setConsoleVisible(false); }}>✕</button>
+              </div>
+
+              <div className="console-modal-body">
+                <div className="console-line-cmd">
+                  <span className="console-prompt">$</span> php artisan schedule:run --event-id={eventId}
+                </div>
+                <div className="console-line-exec">
+                  Executing command: <span className="console-highlight">&quot;{activeCommand}&quot;</span>...
+                </div>
+                <div className="console-line-output">
+                  All hours up to safe limit are already requested.
+                </div>
+              </div>
+
+              <div className="console-modal-footer">
+                <button className="console-modal-close-btn" onClick={() => { setUserInteracted(true); setConsoleVisible(false); }}>
+                  Close Console
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // --- Main ---
 export default function Home() {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -203,11 +464,42 @@ export default function Home() {
   }, []);
 
   const tasks = [
-    { command: "php artisan app:hourly-product-sales-report", type: "ARTISAN", description: "SP: Request Hourly Order Sales Report (GET_FLAT_FILE_ALL_ORDERS)", nextRun: "42 minutes from now" },
-    { command: "php artisan app:daily-sales-report", type: "ARTISAN", description: "SP: Request Daily Order Sales Report (All Marketplaces)", nextRun: "2 hours from now" },
-    { command: "php artisan app:weekly-sales-report", type: "ARTISAN", description: "SP: Request Weekly Order Sales Report (All Marketplaces)", nextRun: "2 days from now" },
-    { command: "php artisan queue:work --daemon", type: "ARTISAN", description: "Process background jobs from the default queue", nextRun: "5 minutes from now" },
-    { command: "sh ./scripts/cleanup-logs.sh", type: "SHELL", description: "Purge old log files from storage/logs directory", nextRun: "1 day from now" },
+    {
+      command: "php artisan app:hourly-product-sales-report",
+      type: "ARTISAN",
+      description: "SP: Request Hourly Order Sales Report (GET_FLAT_FILE_ALL_ORDERS)",
+      expression: "32 * * * *",
+      timezone: "TZ: Asia/Kolkata",
+      nextRun: "51 minutes from now",
+      nextRunDate: "2026-06-15 20:32:00"
+    },
+    {
+      command: "php artisan app:daily-sales-report",
+      type: "ARTISAN",
+      description: "SP: Request Daily Order Sales Report (All Marketplaces)",
+      expression: "35 13 * * *",
+      timezone: "TZ: Asia/Kolkata",
+      nextRun: "17 hours from now",
+      nextRunDate: "2026-06-16 13:35:00"
+    },
+    {
+      command: "Closure: sync-inventory-status",
+      type: "CALLBACK",
+      description: "Sync product inventory status from vendor feeds",
+      expression: "*/15 * * * *",
+      timezone: "TZ: Asia/Kolkata",
+      nextRun: "8 minutes from now",
+      nextRunDate: "2026-06-15 20:20:00"
+    },
+    {
+      command: "sh ./scripts/cleanup-logs.sh",
+      type: "SHELL",
+      description: "Purge old log files from storage/logs directory",
+      expression: "0 0 * * *",
+      timezone: "TZ: Asia/Kolkata",
+      nextRun: "1 day from now",
+      nextRunDate: "2026-06-16 00:00:00"
+    }
   ];
 
   const filters = ["All", "Artisan", "Callbacks", "Shell"];
@@ -406,12 +698,12 @@ export default function Home() {
           to   { transform: translate(-20px, 30px) scale(1.04); }
         }
 
-        /* The two-column split — Pulse uses ~55% left, ~45% right */
+        /* The two-column split — Pulse uses ~50% left, ~50% right */
         .hero-inner {
           position: relative;
           display: grid;
-          grid-template-columns: 55fr 45fr;
-          gap: 5rem;
+          grid-template-columns: 1fr 1fr;
+          gap: 4rem;
           align-items: center;
           max-width: 1200px;
           margin: 0 auto;
@@ -430,15 +722,15 @@ export default function Home() {
 
         .hero-title {
           font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-          font-size: clamp(3.5rem, 7vw, 5.8rem);
-          font-weight: 700;
+          font-size: clamp(3.8rem, 7.5vw, 6.2rem);
+          font-weight: 800;
           line-height: 1.05;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.025em;
         }
 
         /* gradient white — top: pure white, bottom: cool off-white, Pulse style */
         .hero-title-white {
-          display: block;
+          display: inline;
           background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 25%, #a855f7 50%, #c084fc 75%, #ffffff 100%);
           background-size: 200% auto;
           -webkit-background-clip: text;
@@ -449,7 +741,7 @@ export default function Home() {
 
         /* dark muted — almost invisible like Pulse's "real-time" */
         .hero-title-muted {
-          display: block;
+          display: inline;
           background: linear-gradient(135deg, #475569 0%, #64748b 25%, #1e293b 75%, #475569 100%);
           background-size: 200% auto;
           -webkit-background-clip: text;
@@ -463,6 +755,8 @@ export default function Home() {
           display: flex;
           flex-direction: column;
           gap: 1.5rem;
+          min-width: 0;
+          width: 100%;
         }
 
         .hero-github-badge {
@@ -578,11 +872,15 @@ export default function Home() {
           box-shadow: 0 8px 24px rgba(168, 85, 247, 0.55), inset 0 1px 1px rgba(255,255,255,0.3);
         }
 
-        /* ===== SECTION ===== */
-        .section {
-          padding: 6rem 3rem;
+        .main-content-container {
           max-width: 1200px;
           margin: 0 auto;
+          padding: 0 3rem;
+        }
+
+        /* ===== SECTION ===== */
+        .section {
+          padding: 6rem 0;
           overflow: hidden;
         }
 
@@ -601,11 +899,11 @@ export default function Home() {
         }
 
         .section-title {
-          font-size: clamp(2rem, 4vw, 3rem);
+          font-size: clamp(2.5rem, 5vw, 3.8rem);
           font-weight: 800;
           letter-spacing: -0.025em;
-          line-height: 1.12;
-          margin-bottom: 1rem;
+          line-height: 1.1;
+          margin-bottom: 1.25rem;
         }
 
         .section-title span {
@@ -669,7 +967,7 @@ export default function Home() {
         }
 
         .feature-title {
-          font-size: 1.05rem;
+          font-size: 1.15rem;
           font-weight: 700;
           margin-bottom: 0.6rem;
           color: var(--text);
@@ -689,98 +987,144 @@ export default function Home() {
         .task-row {
           display: flex;
           align-items: center;
-          gap: 1rem;
-          padding: 0.9rem 1.25rem;
-          border-radius: 12px;
-          border: 1px solid transparent;
-          background: rgba(255, 255, 255, 0.01);
+          gap: 1.5rem;
+          padding: 0.75rem 1.25rem;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.03);
+          background: #0e111f;
           transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           margin-bottom: 0.6rem;
-          animation: rowFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: rowFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         .task-row:hover {
-          background: rgba(255, 255, 255, 0.035);
-          border-color: rgba(168, 85, 247, 0.2);
+          border-color: rgba(168, 85, 247, 0.25);
+          box-shadow: inset 3px 0 0 var(--purple);
+          background: rgba(168, 85, 247, 0.02);
+        }
+
+        .task-row-decor {
+          flex-shrink: 0;
         }
 
         .task-row-icon {
           width: 32px; height: 32px;
-          background: rgba(168,85,247,0.1);
-          border: 1px solid rgba(168,85,247,0.2);
-          border-radius: 8px;
+          background: rgba(168, 85, 247, 0.08);
+          border: 1px solid rgba(168, 85, 247, 0.15);
+          border-radius: 6px;
           display: flex;
           align-items: center;
           justify-content: center;
-          color: var(--purple);
-          flex-shrink: 0;
+          color: var(--purple-bright);
         }
 
-        .task-row-content { flex: 1; min-width: 0; overflow: hidden; }
+        .task-row-content {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.15rem;
+          text-align: left;
+        }
 
         .task-row-command {
           display: flex;
           align-items: center;
           gap: 0.5rem;
-          flex-wrap: wrap;
-          margin-bottom: 0.2rem;
         }
 
         .task-command-text {
           font-family: ui-monospace, monospace;
-          font-size: 0.82rem;
-          color: var(--text);
-          white-space: nowrap;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #ffffff;
           overflow: hidden;
           text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .task-badge {
-          font-size: 0.65rem;
+          background: rgba(168, 85, 247, 0.12);
+          border: 1px solid rgba(168, 85, 247, 0.25);
+          color: #c084fc;
+          font-size: 0.58rem;
           font-weight: 700;
-          letter-spacing: 0.08em;
-          padding: 0.15rem 0.5rem;
+          padding: 0.08rem 0.35rem;
           border-radius: 4px;
-          border: 1px solid;
+          letter-spacing: 0.05em;
           flex-shrink: 0;
         }
 
         .task-description {
-          font-size: 0.78rem;
+          font-size: 0.7rem;
           color: var(--text-muted);
-          white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .task-row-schedule {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.15rem;
+          flex-shrink: 0;
+          min-width: 100px;
+        }
+
+        .task-schedule-expression {
+          font-family: ui-monospace, monospace;
+          font-size: 0.78rem;
+          color: #ffffff;
+          font-weight: 600;
+        }
+
+        .task-schedule-tz {
+          font-size: 0.65rem;
+          color: var(--text-muted);
         }
 
         .task-next-run {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.15rem;
+          flex-shrink: 0;
+          min-width: 150px;
+        }
+
+        .task-timer-next {
           font-size: 0.75rem;
-          color: var(--text-muted);
+          color: #fbbf24;
+          font-weight: 500;
           display: flex;
           align-items: center;
-          gap: 0.3rem;
+        }
+
+        .task-timer-date {
+          font-size: 0.65rem;
+          color: var(--text-muted);
+        }
+
+        .task-run-btn {
+          background: rgba(168, 85, 247, 0.1);
+          border: 1px solid rgba(168, 85, 247, 0.35);
+          color: #c084fc;
+          padding: 0.35rem 0.85rem;
+          border-radius: 6px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
           white-space: nowrap;
           flex-shrink: 0;
         }
 
-        .task-run-btn {
-          background: rgba(139,92,246,0.1);
-          color: #c4b5fd;
-          border: 1px solid rgba(139,92,246,0.4);
-          padding: 0.4rem 1rem;
-          border-radius: 7px;
-          font-size: 0.8rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-          flex-shrink: 0;
-          letter-spacing: 0.01em;
-        }
-
         .task-run-btn:hover {
-          background: rgba(139,92,246,0.18);
-          border-color: rgba(167,139,250,0.7);
-          box-shadow: 0 0 12px rgba(139,92,246,0.25);
+          background: rgba(168, 85, 247, 0.22);
+          border-color: rgba(168, 85, 247, 0.55);
+          color: #ffffff;
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
         }
 
         /* ===== FILTER TABS ===== */
@@ -977,6 +1321,26 @@ export default function Home() {
           box-shadow: 
             0 32px 80px -20px rgba(0, 0, 0, 0.75),
             inset 0 1px 1px rgba(255, 255, 255, 0.02);
+          min-height: 415px;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .task-list-wrapper {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+        }
+
+        .task-empty-state {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--text-muted);
+          font-size: 0.9rem;
+          padding: 2.5rem;
         }
 
         .task-search-bar {
@@ -1102,11 +1466,11 @@ export default function Home() {
         .cta-inner { max-width: 600px; margin: 0 auto; position: relative; }
 
         .cta-title {
-          font-size: clamp(2rem, 4vw, 3.25rem);
+          font-size: clamp(2.25rem, 5vw, 3.8rem);
           font-weight: 800;
           letter-spacing: -0.025em;
           margin-bottom: 1.25rem;
-          line-height: 1.15;
+          line-height: 1.1;
         }
 
         .cta-subtitle {
@@ -1137,8 +1501,7 @@ export default function Home() {
         .divider {
           height: 1px;
           background: linear-gradient(90deg, transparent, var(--border), transparent);
-          max-width: 1200px;
-          margin: 0 auto;
+          width: 100%;
         }
 
         /* ===== RESPONSIVE ===== */
@@ -1146,8 +1509,9 @@ export default function Home() {
         /* Tablet — ≤ 1024px */
         @media (max-width: 1024px) {
           .hero-inner { gap: 3.5rem; }
-          .hero-title { font-size: clamp(3rem, 6vw, 5rem); }
-          .section { padding: 5rem 2rem; }
+          .hero-title { font-size: clamp(3.2rem, 6.5vw, 5rem); }
+          .main-content-container { padding: 0 2rem; }
+          .section { padding: 5rem 0; }
           .features-grid { grid-template-columns: repeat(2, 1fr); }
         }
 
@@ -1166,12 +1530,13 @@ export default function Home() {
             grid-template-columns: 1fr;
             gap: 2.5rem;
           }
-          .hero-title { font-size: clamp(2.8rem, 9vw, 4rem); }
+          .hero-title { font-size: clamp(3rem, 10vw, 4.5rem); }
           .hero-desc { max-width: 100%; }
 
           /* Sections */
-          .section { padding: 4rem 1.25rem; }
-          .section-title { font-size: clamp(1.75rem, 5vw, 2.5rem); }
+          .main-content-container { padding: 0 1.25rem; }
+          .section { padding: 4rem 0; }
+          .section-title { font-size: clamp(2rem, 6vw, 2.8rem); }
           .features-grid { grid-template-columns: 1fr; gap: 1rem; }
           .feature-card { padding: 1.5rem; }
 
@@ -1188,11 +1553,15 @@ export default function Home() {
             align-items: center !important;
             flex-wrap: nowrap !important;
           }
-          .task-row-icon {
+          .task-row-decor {
             grid-column: 1 !important;
             grid-row: 1 !important;
             align-self: start !important;
             margin-top: 2px !important;
+          }
+          .task-row-icon {
+            width: 32px !important;
+            height: 32px !important;
           }
           .task-row-content {
             grid-column: 2 !important;
@@ -1212,10 +1581,15 @@ export default function Home() {
             margin-top: 0.35rem !important;
             line-height: 1.4 !important;
           }
+          .task-row-schedule {
+            display: none !important;
+          }
           .task-next-run {
             grid-column: 1 / 3 !important;
             grid-row: 2 !important;
             display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between !important;
             align-items: center !important;
             gap: 0.4rem !important;
             font-size: 0.78rem !important;
@@ -1223,6 +1597,16 @@ export default function Home() {
             border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
             padding-top: 0.65rem !important;
             margin-top: 0.25rem !important;
+          }
+          .task-timer-next {
+            font-size: 0.78rem !important;
+            color: #fbbf24 !important;
+            display: flex !important;
+            align-items: center !important;
+          }
+          .task-timer-date {
+            font-size: 0.72rem !important;
+            color: var(--text-muted) !important;
           }
           .task-run-btn {
             grid-column: 1 / 3 !important;
@@ -1236,6 +1620,9 @@ export default function Home() {
             padding: 0.6rem 1rem !important;
             font-size: 0.8rem !important;
             font-weight: 600 !important;
+          }
+          .task-explorer-container {
+            min-height: auto !important;
           }
 
           /* Split section */
@@ -1265,7 +1652,7 @@ export default function Home() {
 
           /* Hero */
           .hero { padding: 2rem 1rem 3.5rem; }
-          .hero-title { font-size: clamp(2.4rem, 11vw, 3.2rem); line-height: 0.97; }
+          .hero-title { font-size: clamp(2.6rem, 12vw, 3.6rem); line-height: 0.97; }
           .hero-github-badge {
             font-size: 0.68rem;
             width: 100%;
@@ -1284,9 +1671,10 @@ export default function Home() {
           .hero-btn-primary { width: 100%; justify-content: center; text-align: center; }
 
           /* Sections */
-          .section { padding: 3.5rem 1rem; }
+          .main-content-container { padding: 0 1rem; }
+          .section { padding: 3.5rem 0; }
           .section-label { font-size: 0.68rem; }
-          .section-title { font-size: clamp(1.6rem, 7vw, 2rem); }
+          .section-title { font-size: clamp(1.8rem, 8vw, 2.4rem); }
           .section-subtitle { font-size: 0.9rem; }
 
           /* Features */
@@ -1339,7 +1727,7 @@ export default function Home() {
 
           /* CTA */
           .cta-section { padding: 4rem 1rem; }
-          .cta-title { font-size: clamp(1.6rem, 7vw, 2.25rem); }
+          .cta-title { font-size: clamp(1.8rem, 8vw, 2.4rem); }
           .cta-subtitle { font-size: 0.9rem; }
 
           /* Footer */
@@ -1456,6 +1844,491 @@ export default function Home() {
           from { opacity: 0; transform: translateY(24px) scale(0.97); }
           to   { opacity: 1; transform: translateY(0) scale(1); }
         }
+
+
+
+        /* ===== SCHEDULER PREVIEW WIDGET ===== */
+        .scheduler-preview-container {
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          position: relative;
+        }
+
+        .scheduler-preview-screen {
+          width: 100%;
+          background: #080913;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow: 
+            0 30px 60px -15px rgba(0, 0, 0, 0.8),
+            0 0 50px -10px rgba(168, 85, 247, 0.15);
+          position: relative;
+          padding: 1.25rem;
+          min-height: 380px;
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+          text-align: left;
+        }
+
+        .preview-screen-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          padding-bottom: 0.85rem;
+          flex-wrap: wrap;
+          gap: 0.75rem;
+        }
+
+        .preview-logo-area {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .preview-logo-icon {
+          width: 24px; height: 24px;
+          background: linear-gradient(135deg, var(--purple-dim), var(--purple));
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .preview-logo-text {
+          font-weight: 700;
+          font-size: 0.95rem;
+          color: #ffffff;
+        }
+
+        .preview-header-meta {
+          display: flex;
+          gap: 0.5rem;
+        }
+
+        .preview-meta-pill {
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.06);
+          padding: 0.3rem 0.65rem;
+          border-radius: 99px;
+          font-size: 0.7rem;
+          color: #94a3b8;
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+
+        .preview-meta-dot {
+          width: 6px; height: 6px;
+          background-color: #22c55e;
+          border-radius: 50%;
+          box-shadow: 0 0 6px #22c55e;
+        }
+
+        .preview-screen-subbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+        }
+
+        .preview-search-mock {
+          flex: 1;
+          background: rgba(255, 255, 255, 0.02);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+          border-radius: 8px;
+          padding: 0.45rem 0.75rem;
+          font-size: 0.75rem;
+          color: var(--text-muted);
+          display: flex;
+          align-items: center;
+        }
+
+        .preview-filters-mock {
+          display: flex;
+          gap: 0.25rem;
+          background: rgba(255, 255, 255, 0.02);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+          border-radius: 8px;
+          padding: 0.2rem;
+        }
+
+        .preview-filter-tab {
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: var(--text-dim);
+          padding: 0.25rem 0.65rem;
+          border-radius: 5px;
+        }
+
+        .preview-filter-tab.active {
+          background: rgba(168, 85, 247, 0.15);
+          color: #c084fc;
+        }
+
+        .preview-tasks-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.6rem;
+        }
+
+        .preview-task-row {
+          background: #0e111f;
+          border: 1px solid rgba(255, 255, 255, 0.03);
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          padding: 0.65rem 1rem;
+          gap: 1rem;
+          transition: all 0.2s;
+        }
+
+        .preview-task-row:hover, .preview-task-row.active-task {
+          border-color: rgba(168, 85, 247, 0.25);
+          box-shadow: inset 3px 0 0 var(--purple);
+          background: rgba(168, 85, 247, 0.02);
+        }
+
+        .preview-row-left-decor {
+          flex-shrink: 0;
+        }
+
+        .preview-decor-icon {
+          width: 24px; height: 24px;
+          background: rgba(168, 85, 247, 0.08);
+          border: 1px solid rgba(168, 85, 247, 0.15);
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--purple-bright);
+        }
+
+        .preview-task-info-main {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.15rem;
+          text-align: left;
+        }
+
+        .preview-task-cmd-line {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .preview-cmd-name {
+          font-family: ui-monospace, monospace;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #ffffff;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .preview-cmd-badge {
+          background: rgba(168, 85, 247, 0.12);
+          border: 1px solid rgba(168, 85, 247, 0.25);
+          color: #c084fc;
+          font-size: 0.58rem;
+          font-weight: 700;
+          padding: 0.08rem 0.35rem;
+          border-radius: 4px;
+          letter-spacing: 0.05em;
+        }
+
+        .preview-cmd-desc {
+          font-size: 0.7rem;
+          color: var(--text-muted);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .preview-task-schedule {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.15rem;
+          flex-shrink: 0;
+        }
+
+        .preview-schedule-expression {
+          font-family: ui-monospace, monospace;
+          font-size: 0.78rem;
+          color: #ffffff;
+          font-weight: 600;
+        }
+
+        .preview-schedule-tz {
+          font-size: 0.65rem;
+          color: var(--text-muted);
+        }
+
+        .preview-task-timer {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.15rem;
+          flex-shrink: 0;
+        }
+
+        .preview-timer-next {
+          font-size: 0.75rem;
+          color: #fbbf24;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+        }
+
+        .preview-timer-date {
+          font-size: 0.65rem;
+          color: var(--text-muted);
+        }
+
+        .preview-run-btn {
+          background: rgba(168, 85, 247, 0.1);
+          border: 1px solid rgba(168, 85, 247, 0.35);
+          color: #c084fc;
+          padding: 0.35rem 0.85rem;
+          border-radius: 6px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+          white-space: nowrap;
+        }
+
+        .preview-run-btn:hover {
+          background: rgba(168, 85, 247, 0.22);
+          border-color: rgba(168, 85, 247, 0.55);
+          color: #ffffff;
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ===== CONSOLE OVERLAY MODAL ===== */
+        .console-modal-glow {
+          position: absolute;
+          top: 50%; left: 50%;
+          transform: translate(-50%, -50%);
+          width: 320px;
+          height: 200px;
+          background: radial-gradient(ellipse, rgba(168, 85, 247, 0.22) 0%, transparent 70%);
+          filter: blur(40px);
+          pointer-events: none;
+          z-index: 9;
+          animation: consoleBackGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes consoleBackGlow {
+          0% {
+            opacity: 0.6;
+            transform: translate(-50%, -50%) scale(0.95);
+          }
+          50% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+          }
+          100% {
+            opacity: 0.6;
+            transform: translate(-50%, -50%) scale(0.95);
+          }
+        }
+
+        .scheduler-console-modal {
+          position: absolute;
+          top: 50%; left: 50%;
+          transform: translate(-50%, -50%);
+          width: calc(100% - 2.5rem);
+          max-width: 480px;
+          background: #111322;
+          border: 1px solid rgba(168, 85, 247, 0.25);
+          border-radius: 12px;
+          overflow: hidden;
+          box-shadow: 
+            0 20px 50px rgba(0, 0, 0, 0.85),
+            0 0 35px rgba(168, 85, 247, 0.2);
+          z-index: 10;
+          display: flex;
+          flex-direction: column;
+          animation: consoleFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes consoleFadeIn {
+          from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+          to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .console-modal-header {
+          background: #191c30;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          padding: 0.65rem 1rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .console-modal-dots {
+          display: flex;
+          gap: 6px;
+        }
+
+        .console-dot-btn {
+          width: 10px; height: 10px;
+          border-radius: 50%;
+        }
+
+        .console-dot-btn.red { background: #ff5f56; }
+        .console-dot-btn.yellow { background: #ffbd2e; }
+        .console-dot-btn.green { background: #27c93f; }
+
+        .console-modal-title {
+          font-family: ui-monospace, monospace;
+          font-size: 0.72rem;
+          color: #94a3b8;
+        }
+
+        .console-modal-close-x {
+          background: transparent;
+          border: none;
+          color: #4b5563;
+          font-size: 0.75rem;
+          cursor: pointer;
+          transition: color 0.15s;
+        }
+
+        .console-modal-close-x:hover {
+          color: #e2e8f0;
+        }
+
+        .console-modal-body {
+          padding: 1.25rem 1.25rem 2rem 1.25rem;
+          background: #111322;
+          font-family: ui-monospace, monospace;
+          font-size: 0.78rem;
+          line-height: 1.7;
+          text-align: left;
+        }
+
+        .console-line-cmd {
+          color: #ffffff;
+        }
+
+        .console-prompt {
+          color: #a855f7;
+          font-weight: 700;
+          margin-right: 0.35rem;
+        }
+
+        .console-line-exec {
+          color: #94a3b8;
+          margin-top: 0.25rem;
+        }
+
+        .console-highlight {
+          color: #fbbf24;
+        }
+
+        .console-line-output {
+          color: #10b981;
+          margin-top: 0.35rem;
+          font-weight: 500;
+        }
+
+        .console-modal-footer {
+          background: #16182c;
+          border-top: 1px solid rgba(255, 255, 255, 0.04);
+          padding: 0.65rem 1rem;
+          display: flex;
+          justify-content: flex-end;
+        }
+
+        .console-modal-close-btn {
+          background: #202438;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #e2e8f0;
+          padding: 0.35rem 0.85rem;
+          border-radius: 6px;
+          font-size: 0.72rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .console-modal-close-btn:hover {
+          background: #2b304d;
+          border-color: rgba(255, 255, 255, 0.15);
+          color: #ffffff;
+        }
+
+        @media (max-width: 560px) {
+          .preview-screen-header {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+          .preview-task-schedule, .preview-task-timer {
+            display: none;
+          }
+          .preview-task-row {
+            padding: 0.5rem 0.75rem;
+          }
+          .scheduler-console-modal {
+            width: calc(100% - 1.5rem);
+          }
+        }
+        }
+
+        /* ===== EXPANDED FOOTER ===== */
+        .footer-social-links {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          margin-top: 0.75rem;
+        }
+
+        .footer-social-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          background: rgba(255, 255, 255, 0.02);
+          border: 1px solid rgba(255, 255, 255, 0.06);
+          color: var(--text-muted);
+          border-radius: 7px;
+          cursor: pointer;
+          transition: all 0.2s;
+          text-decoration: none;
+        }
+
+        .footer-social-btn:hover {
+          background: rgba(168, 85, 247, 0.1);
+          border-color: rgba(168, 85, 247, 0.35);
+          color: #ffffff;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(168, 85, 247, 0.15);
+        }
+
+        .footer-contact-info {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 0.35rem;
+        }
+
+        @media (max-width: 860px) {
+          .footer-contact-info {
+            align-items: center;
+            margin-top: 1rem;
+          }
+        }
       `}</style>
 
       {/* ===== AMBIENT BACKGROUND ORBS ===== */}
@@ -1492,28 +2365,38 @@ export default function Home() {
         <div className="hero-glow" />
 
         <div className="hero-inner">
-          {/* LEFT: giant heading */}
+          {/* LEFT: Heading, Badge, Description, and Buttons */}
           <div className="hero-left">
-            <h1 className="hero-title">
-              <span className="hero-title-white">Your tasks,</span>
-              <span className="hero-title-white">always</span>
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-github-badge"
+              >
+                <GitHubIcon size={13} />
+                View on GitHub
+              </a>
+              <a
+                href="https://packagist.org/packages/devakshay/scheduler-list-laravel"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-docs-badge"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                </svg>
+                Packagist v1.0.0
+              </a>
+            </div>
+
+            <h1 className="hero-title" style={{ marginBottom: "1.5rem" }}>
+              <span className="hero-title-white">Your tasks, </span>
+              <span className="hero-title-white">always </span>
               <span className="hero-title-muted">on time.</span>
             </h1>
-          </div>
 
-          {/* RIGHT: badge + description + buttons */}
-          <div className="hero-right">
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hero-github-badge"
-            >
-              <GitHubIcon size={13} />
-              View on GitHub
-            </a>
-
-            <p className="hero-desc">
+            <p className="hero-desc" style={{ marginBottom: "2rem", maxWidth: "480px" }}>
               A real-time dashboard for Laravel&apos;s task scheduler.
               Track every <strong>Artisan command</strong>, shell script, and callback —
               see what&apos;s running, what&apos;s next, and trigger tasks on demand.
@@ -1521,12 +2404,12 @@ export default function Home() {
             </p>
 
             <div className="hero-btns">
-              <a href="#features" className="hero-btn-dark">
+              <a href="#features" className="hero-btn-primary">
                 See The Features
               </a>
               <Link
                 href="/docs"
-                className="hero-btn-primary"
+                className="hero-btn-dark"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: "0.2rem" }}>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1538,171 +2421,191 @@ export default function Home() {
               </Link>
             </div>
           </div>
+
+          {/* RIGHT: Stunning Interactive Scheduler Control Widget */}
+          <div className="hero-right">
+            <SchedulerPulseWidget />
+          </div>
         </div>
       </section>
 
-      {/* ===== FEATURES ===== */}
-      <section className="section" id="features">
-        <div className="section-label">Features</div>
-        <h2 className="section-title">
-          Everything you need to<br /><span>run on schedule</span>
-        </h2>
-        <p className="section-subtitle">
-          A powerful open-source dashboard for monitoring Laravel&apos;s task scheduler.
-        </p>
 
-        <div className="features-grid">
-          <FeatureCard
-            accent="#a855f7"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-              </svg>
-            }
-            title="Real-Time Task Monitoring"
-            description="Watch your scheduled tasks execute live. See exactly what's running, what's queued, and when each task fires next — refreshed in real time."
-          />
-          <FeatureCard
-            accent="#3b82f6"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
-            }
-            title="Artisan, Shell & Callbacks"
-            description="Support for all Laravel scheduler task types. Artisan commands, shell scripts, and PHP closures — visible in one unified, filterable view."
-          />
-          <FeatureCard
-            accent="#0d9488"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+
+      {/* ===== MAIN CONTENT CONTAINER ===== */}
+      <div className="main-content-container">
+        {/* ===== FEATURES ===== */}
+        <section className="section" id="features">
+          <div className="section-label">Features</div>
+          <h2 className="section-title">
+            Everything you need to<br /><span>run on schedule</span>
+          </h2>
+          <p className="section-subtitle">
+            A powerful open-source dashboard for monitoring Laravel&apos;s task scheduler.
+          </p>
+
+          <div className="features-grid">
+            <FeatureCard
+              accent="#a855f7"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+              }
+              title="Real-Time Task Monitoring"
+              description="Watch your scheduled tasks execute live. See exactly what's running, what's queued, and when each task fires next — refreshed in real time."
+            />
+            <FeatureCard
+              accent="#3b82f6"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              }
+              title="Artisan, Shell & Callbacks"
+              description="Support for all Laravel scheduler task types. Artisan commands, shell scripts, and PHP closures — visible in one unified, filterable view."
+            />
+            <FeatureCard
+              accent="#0d9488"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+                </svg>
+              }
+              title="Smart Search & Filters"
+              description="Instantly find tasks by command, cron expression, or description. Filter by task type to focus on exactly what matters."
+            />
+            <FeatureCard
+              accent="#22c55e"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="4 17 10 11 4 5" />
+                  <rect x="2" y="2" width="20" height="20" rx="2" />
+                </svg>
+              }
+              title="Live Echo in Terminal"
+              description="Hit Run on any task and watch its echo output stream live in the built-in terminal panel — see exactly what your command prints, line by line."
+            />
+            <FeatureCard
+              accent="#f59e0b"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              }
+              title="Timezone Awareness"
+              description="Every task displays its next run time in your system's timezone. No more confusion for distributed teams across the globe."
+            />
+            <FeatureCard
+              accent="#ec4899"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+              }
+              title="One-Click Manual Run"
+              description="Trigger any scheduled task on demand. Perfect for testing logic, recovering from a missed window, or debugging command output instantly."
+            />
+          </div>
+        </section>
+
+        <div className="divider" />
+
+        {/* ===== TASK EXPLORER ===== */}
+        <section className="section" id="tasks">
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1.5rem", marginBottom: "2rem" }}>
+            <div>
+              <div className="section-label">Task Explorer</div>
+              <h2 className="section-title">Your <span>schedule</span>,<br />at a glance</h2>
+              <p className="section-subtitle" style={{ marginTop: "0.75rem" }}>
+                Browse, search, and manually trigger any of your scheduled tasks.
+              </p>
+            </div>
+            <div style={{ paddingTop: "1rem" }}>
+              <div className="filter-tabs">
+                {filters.map((f) => (
+                  <button
+                    key={f}
+                    className={`filter-tab ${activeFilter === f ? "active" : ""}`}
+                    onClick={() => setActiveFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="task-explorer-container">
+            <div className="task-search-bar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
               </svg>
-            }
-            title="Smart Search & Filters"
-            description="Instantly find tasks by command, cron expression, or description. Filter by task type to focus on exactly what matters."
-          />
-          <FeatureCard
-            accent="#22c55e"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="4 17 10 11 4 5" />
-                <rect x="2" y="2" width="20" height="20" rx="2" />
-              </svg>
-            }
-            title="Live Echo in Terminal"
-            description="Hit Run on any task and watch its echo output stream live in the built-in terminal panel — see exactly what your command prints, line by line."
-          />
-          <FeatureCard
-            accent="#f59e0b"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-            }
-            title="Timezone Awareness"
-            description="Every task displays its next run time in your system's timezone. No more confusion for distributed teams across the globe."
-          />
-          <FeatureCard
-            accent="#ec4899"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-            }
-            title="One-Click Manual Run"
-            description="Trigger any scheduled task on demand. Perfect for testing logic, recovering from a missed window, or debugging command output instantly."
-          />
-        </div>
-      </section>
+              <span style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>Search tasks by command, expression, or description...</span>
+            </div>
 
-      <div className="divider" />
+            <div className="task-list-wrapper">
+              {tasks
+                .filter((t) => {
+                  if (activeFilter === "All") return true;
+                  const filterType = activeFilter.toUpperCase() === "CALLBACKS" ? "CALLBACK" : activeFilter.toUpperCase();
+                  return t.type === filterType;
+                })
+                .map((task) => (
+                  <TaskRow key={task.command} {...task} onRun={() => setActiveTask({ command: task.command, description: task.description })} />
+                ))}
 
-      {/* ===== TASK EXPLORER ===== */}
-      <section className="section" id="tasks">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "1.5rem", marginBottom: "2rem" }}>
-          <div>
-            <div className="section-label">Task Explorer</div>
-            <h2 className="section-title">Your <span>schedule</span>,<br />at a glance</h2>
-            <p className="section-subtitle" style={{ marginTop: "0.75rem" }}>
-              Browse, search, and manually trigger any of your scheduled tasks.
-            </p>
-          </div>
-          <div style={{ paddingTop: "1rem" }}>
-            <div className="filter-tabs">
-              {filters.map((f) => (
-                <button
-                  key={f}
-                  className={`filter-tab ${activeFilter === f ? "active" : ""}`}
-                  onClick={() => setActiveFilter(f)}
-                >
-                  {f}
-                </button>
-              ))}
+              {tasks.filter((t) => {
+                if (activeFilter === "All") return true;
+                const filterType = activeFilter.toUpperCase() === "CALLBACKS" ? "CALLBACK" : activeFilter.toUpperCase();
+                return t.type === filterType;
+              }).length === 0 && (
+                  <div className="task-empty-state">
+                    No tasks of this type found.
+                  </div>
+                )}
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="task-explorer-container">
-          <div className="task-search-bar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-            </svg>
-            <span style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>Search tasks by command, expression, or description...</span>
-          </div>
+        <div className="divider" />
 
-          {tasks
-            .filter((t) => activeFilter === "All" || t.type === activeFilter.toUpperCase())
-            .map((task, i) => (
-              <TaskRow key={i} {...task} onRun={() => setActiveTask({ command: task.command, description: task.description })} />
-            ))}
-
-          {tasks.filter((t) => activeFilter === "All" || t.type === activeFilter.toUpperCase()).length === 0 && (
-            <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-muted)" }}>
-              No tasks of this type found.
+        {/* ===== LIVE ECHO ===== */}
+        <section className="section" id="how-it-works">
+          <div className="split-section">
+            <div>
+              <div className="section-label">Live Terminal Output</div>
+              <h2 className="section-title">
+                Run a task.<br />Watch it <span>echo live.</span>
+              </h2>
+              <p className="section-subtitle" style={{ marginTop: "1rem" }}>
+                Click <strong>▶ Run </strong> on any task and the built-in terminal streams the
+                command&apos;s echo output in real time — no SSH, no guessing.
+                Every{" "}
+                <code style={{ background: "rgba(168,85,247,0.1)", color: "var(--purple-bright)", padding: "0.1rem 0.4rem", borderRadius: "4px", fontSize: "0.85em" }}>
+                  echo
+                </code>{" "}
+                statement your Artisan command or shell script outputs appears instantly.
+              </p>
+              <ul style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", listStyle: "none" }}>
+                {[
+                  { step: "01", text: "Click ▶ Run on any scheduled task" },
+                  { step: "02", text: "Terminal panel opens below the task" },
+                  { step: "03", text: "Echo output streams line-by-line, live" },
+                ].map(({ step, text }) => (
+                  <li key={step} style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                    <span style={{ width: "36px", height: "36px", background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.2)", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: "700", color: "var(--purple-bright)", flexShrink: 0 }}>
+                      {step}
+                    </span>
+                    <span style={{ color: "var(--text-dim)", fontSize: "0.95rem" }}>{text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          )}
-        </div>
-      </section>
 
-      <div className="divider" />
-
-      {/* ===== LIVE ECHO ===== */}
-      <section className="section" id="how-it-works">
-        <div className="split-section">
-          <div>
-            <div className="section-label">Live Terminal Output</div>
-            <h2 className="section-title">
-              Run a task.<br />Watch it <span>echo live.</span>
-            </h2>
-            <p className="section-subtitle" style={{ marginTop: "1rem" }}>
-              Click <strong>▶ Run </strong> on any task and the built-in terminal streams the
-              command&apos;s echo output in real time — no SSH, no guessing.
-              Every{" "}
-              <code style={{ background: "rgba(168,85,247,0.1)", color: "var(--purple-bright)", padding: "0.1rem 0.4rem", borderRadius: "4px", fontSize: "0.85em" }}>
-                echo
-              </code>{" "}
-              statement your Artisan command or shell script outputs appears instantly.
-            </p>
-            <ul style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", listStyle: "none" }}>
-              {[
-                { step: "01", text: "Click ▶ Run on any scheduled task" },
-                { step: "02", text: "Terminal panel opens below the task" },
-                { step: "03", text: "Echo output streams line-by-line, live" },
-              ].map(({ step, text }) => (
-                <li key={step} style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                  <span style={{ width: "36px", height: "36px", background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.2)", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: "700", color: "var(--purple-bright)", flexShrink: 0 }}>
-                    {step}
-                  </span>
-                  <span style={{ color: "var(--text-dim)", fontSize: "0.95rem" }}>{text}</span>
-                </li>
-              ))}
-            </ul>
+            <TerminalPreview />
           </div>
-
-          <TerminalPreview />
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ===== CTA ===== */}
       <section className="cta-section" style={{ position: "relative", overflow: "hidden" }}>
@@ -1755,25 +2658,74 @@ export default function Home() {
       {/* ===== FOOTER ===== */}
       <footer>
         <div className="footer-wrap">
-          <div className="footer-logo">
-            <div className="nav-logo-icon" style={{ width: "26px", height: "26px" }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
-                <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
+          <div>
+            <div className="footer-logo">
+              <div className="nav-logo-icon" style={{ width: "26px", height: "26px" }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
+                  <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+              Scheduler
+              <span className="beta-badge" style={{ marginLeft: "0.25rem" }}>Beta</span>
             </div>
-            Scheduler
-            <span className="beta-badge" style={{ marginLeft: "0.25rem" }}>Beta</span>
+            <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
+              © {new Date().getFullYear()} devakshay. All rights reserved.
+            </div>
           </div>
-          <div className="footer-text">
-            <div>Built for Laravel teams who care about reliability.</div>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: "var(--purple-bright)", textDecoration: "none" }}
-            >
-              github.com/Akshayp2002/scheduler-list-laravel
-            </a>
+
+          <div className="footer-contact-info">
+            <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text)" }}>Created by Akshay</div>
+            <div style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+              Get in touch:{" "}
+              <a
+                href="mailto:sr.dev.akshay@gmail.com"
+                style={{ color: "var(--purple-bright)", textDecoration: "none" }}
+              >
+                sr.dev.akshay@gmail.com
+              </a>
+            </div>
+            <div className="footer-social-links">
+              <a
+                href="https://www.linkedin.com/in/dev-akshay-p"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect x="2" y="9" width="4" height="12" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+              </a>
+              <a
+                href="https://www.devakshay.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="Website"
+                title="Website"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </a>
+              <a
+                href="https://github.com/Akshayp2002"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="GitHub"
+                title="GitHub"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                </svg>
+              </a>
+            </div>
           </div>
         </div>
       </footer>
